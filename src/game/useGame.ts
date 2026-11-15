@@ -124,6 +124,7 @@ export function useGame(): GameApi {
   const [isNewHighScore, setIsNewHighScore] = useState(false)
   const [isPortrait, setIsPortrait] = useState(false)
   const lastJumpTime = useRef(0)
+  const gameOverAt = useRef(0)
   const engine = useRef<Engine>({
     player: null,
     obstacles: null,
@@ -233,6 +234,7 @@ export function useGame(): GameApi {
     const e = engine.current
     if (!e.score || !e.player) return
     e.isRunning = false
+    gameOverAt.current = performance.now()
     audio.stopAmbience()
     e.shake.intensity = 16
     const finalScore = e.score.score
@@ -457,7 +459,9 @@ export function useGame(): GameApi {
       if (ev.code === 'Space' || ev.code === 'ArrowUp' || ev.key === 'w' || ev.key === 'W') {
         ev.preventDefault()
         if (gameState === 'PLAYING') triggerJump()
-        else if (gameState === 'MENU' || gameState === 'GAMEOVER') startGame()
+        else if (gameState === 'MENU') startGame()
+        // a jump pressed during the crash must not skip the Game Over screen
+        else if (gameState === 'GAMEOVER' && performance.now() - gameOverAt.current > 800) startGame()
       } else if (ev.code === 'ArrowDown' || ev.key === 's' || ev.key === 'S') {
         ev.preventDefault()
         triggerSlide()
